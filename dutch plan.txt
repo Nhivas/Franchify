@@ -1,0 +1,149 @@
+# Code Restructuring Guide
+
+## Overview
+The `src/pages/Signup.jsx` file (13,660 lines) has been restructured into a modular architecture with separate folders for services, contexts, components, and pages.
+
+## New Folder Structure
+
+```
+src/
+├── services/          # Core business logic and managers
+│   ├── TreeNode.js
+│   ├── MLMTreeManager.js
+│   ├── PortalManager.js
+│   ├── TeamPortalManager.js
+│   └── mockAuth.js
+├── contexts/         # React contexts
+│   └── CartContext.jsx
+├── components/       # Reusable UI components
+│   ├── Header.jsx
+│   ├── Footer.jsx
+│   └── icons/        # Icon components
+├── pages/
+│   ├── auth/         # Authentication pages
+│   │   ├── Login.jsx
+│   │   ├── CustomerRegistration.jsx
+│   │   ├── BrandOwnerRegistration.jsx
+│   │   ├── ForgotPassword.jsx
+│   │   └── TwoFactorAuthSetup.jsx
+│   ├── dashboards/   # Dashboard pages
+│   │   ├── CustomerDashboard.jsx
+│   │   └── BrandOwnerDashboard.jsx
+│   ├── portals/      # Portal-related pages
+│   │   ├── PortalView.jsx
+│   │   ├── CustomerPortalLanding.jsx
+│   │   ├── ManageCustomerPortal.jsx
+│   │   └── ManageTeamPortal.jsx
+│   └── TreeVisualization.jsx
+└── App.jsx           # Updated routing
+```
+
+## Completed Extractions
+
+### ✅ Services
+- `TreeNode.js` - Binary tree node class
+- `MLMTreeManager.js` - MLM tree management with singleton instance
+- `PortalManager.js` - Customer portal management
+- `TeamPortalManager.js` - Team portal management
+- `mockAuth.js` - Mock Firebase authentication
+
+### ✅ Contexts
+- `CartContext.jsx` - Shopping cart context provider
+
+### ✅ Components
+- `Footer.jsx` - Footer component
+- `icons/index.jsx` - All icon components (ChevronDown, ChevronUp, ChevronRight, Check, Copy, X, Menu, Plus, Edit, Trash2, Upload, User, Search)
+
+### ✅ Authentication Pages
+- `pages/auth/Login.jsx` - Login page
+- `pages/auth/CustomerRegistration.jsx` - Customer registration form
+- `pages/auth/BrandOwnerRegistration.jsx` - Brand owner registration form
+- `pages/auth/ForgotPassword.jsx` - Password reset page
+- `pages/auth/TwoFactorAuthSetup.jsx` - 2FA setup page
+
+## Remaining Work
+
+### Components to Extract
+
+1. **Header Component** (lines ~1305-3843)
+   - Extract to `src/components/Header.jsx`
+   - Imports needed: React, useContext, useState, useEffect, lucide-react icons
+   - Uses: CartContext, treeManager
+
+2. **Footer Component** (lines ~3844-4035)
+   - Extract to `src/components/Footer.jsx`
+   - Simple component, no dependencies
+
+3. **Icon Components** (lines ~11040-11178)
+   - Extract to `src/components/icons/index.js`
+   - Components: ChevronDown, ChevronUp, ChevronRight, Check, Copy, X, Menu, Plus, Edit, Trash2, Upload, User, Search
+
+### Pages to Extract
+
+1. **Authentication Pages** (`src/pages/auth/`)
+   - `Login.jsx` (lines ~10875-10976)
+   - `CustomerRegistration.jsx` (lines ~9987-10263)
+   - `BrandOwnerRegistration.jsx` (lines ~10264-10597)
+   - `ForgotPassword.jsx` (lines ~10978-11038)
+   - `TwoFactorAuthSetup.jsx` (lines ~10598-10874)
+
+2. **Dashboard Pages** (`src/pages/dashboards/`)
+   - `CustomerDashboard.jsx` (lines ~4038-5882)
+   - `BrandOwnerDashboard.jsx` (lines ~5883-9986)
+
+3. **Portal Pages** (`src/pages/portals/`)
+   - `PortalView.jsx` (lines ~11775-11931)
+   - `CustomerPortalLanding.jsx` (lines ~11229-11395)
+   - `CustomerPortalRouter.jsx` (lines ~11396-11419)
+   - `PortalRegistration.jsx` (lines ~11420-11635)
+   - `PortalLogin.jsx` (lines ~11636-11774)
+   - `ManageCustomerPortal.jsx` (lines ~12351-12722)
+   - `ManageTeamPortal.jsx` (lines ~13080-13434)
+   - Portal setup steps (lines ~11932-12350, 12764-13079)
+
+4. **Tree Visualization** (`src/pages/`)
+   - `TreeVisualization.jsx` (lines ~952-1304)
+
+## Import Updates Required
+
+All extracted files need to update their imports:
+
+### Services
+```javascript
+import { TreeNode } from '../services/TreeNode';
+import { treeManager } from '../services/MLMTreeManager';
+import { portalManager } from '../services/PortalManager';
+import { teamPortalManager } from '../services/TeamPortalManager';
+import { mockAuth, mockFirebaseAuth } from '../services/mockAuth';
+```
+
+### Contexts
+```javascript
+import { CartContext } from '../contexts/CartContext';
+```
+
+### Components
+```javascript
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+```
+
+## Main Router Update
+
+The `AuthApp` component (lines ~13435-13659) should be updated to use React Router instead of internal state management, or kept as a wrapper that uses the new page components.
+
+## Next Steps
+
+1. Extract Header component
+2. Extract Footer component
+3. Extract Icon components
+4. Extract all page components
+5. Update all imports
+6. Update App.jsx routing
+7. Test all functionality
+
+## Notes
+
+- The original `Signup.jsx` file should be kept as a backup until all extractions are complete and tested
+- All components should maintain the same functionality
+- Consider creating an index file for easier imports (e.g., `src/services/index.js`)

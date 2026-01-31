@@ -9,8 +9,8 @@ class TreeNode {
     this.left = null;
     this.right = null;
     this.parent = null;
-    this.directReferrals = []; 
-    this.directParentId = null; 
+    this.directReferrals = [];
+    this.directParentId = null;
     this.directIncome = 0;
     this.indirectIncome = 0;
     this.totalSales = 0;
@@ -20,7 +20,7 @@ class TreeNode {
     this.carryForwardRight = 0;
     this.height = 1;
     this.brandName = "";
-    
+
     // Dashboard properties
     this.kycVerified = false;
     this.kycData = null;
@@ -28,16 +28,16 @@ class TreeNode {
     this.mobile = "";
     this.joinDate = new Date().toISOString().split('T')[0];
     this.products = [];
-    
+
     // Credit Wallet properties
     this.creditWallet = 0;
     this.creditHistory = [];
-    this.franchiseATurnover = 0; 
+    this.franchiseATurnover = 0;
     this.franchiseBTurnover = 0;
-    
+
     // E-Wallet
     this.eWallet = 0;
-    
+
     // Logical parent for moved nodes
     this.logicalParentId = null;
   }
@@ -54,29 +54,29 @@ class MLMTreeManager {
   initializeFounders() {
     // Level 0 - Root Founder
     const founder0 = new TreeNode("FOUND001", "Founder Alpha", "founder1@engineers.com", "founder", 0);
-    
+
     // Level 1 - Two Founders
     const founder1 = new TreeNode("FOUND002", "Founder Beta", "founder2@engineers.com", "founder", 1);
     const founder2 = new TreeNode("FOUND003", "Founder Gamma", "founder3@engineers.com", "founder", 1);
-    
+
     // Set up tree structure
     founder0.left = founder1;
     founder0.right = founder2;
     founder1.parent = founder0;
     founder2.parent = founder0;
-    
+
     // Set direct parent relationships
     founder1.directParentId = "FOUND001";
     founder2.directParentId = "FOUND001";
     founder0.directReferrals = ["FOUND002", "FOUND003"];
-    
+
     this.root = founder0;
-    
+
     // Add to maps
     this.allNodes.set("FOUND001", founder0);
     this.allNodes.set("FOUND002", founder1);
     this.allNodes.set("FOUND003", founder2);
-    
+
     this.usersByEmail.set("founder1@engineers.com", founder0);
     this.usersByEmail.set("founder2@engineers.com", founder1);
     this.usersByEmail.set("founder3@engineers.com", founder2);
@@ -85,63 +85,63 @@ class MLMTreeManager {
   // Find next available position in a subtree using BFS
   findNextPositionInSubtree(subtreeRoot) {
     const queue = [subtreeRoot];
-    
+
     while (queue.length > 0) {
       const current = queue.shift();
-      
+
       if (!current.left) {
         return { node: current, position: 'left' };
       }
       if (!current.right) {
         return { node: current, position: 'right' };
       }
-      
+
       if (current.left) queue.push(current.left);
       if (current.right) queue.push(current.right);
     }
-    
+
     return null;
   }
 
   // Find next available position for CUSTOMER using BFS (entire tree)
   getNextCustomerParentInfo() {
     const queue = [this.root];
-    
+
     while (queue.length > 0) {
       const current = queue.shift();
-      
+
       if (!current.left) {
         return { parentId: current.id, parentName: current.name, position: 'left' };
       }
       if (!current.right) {
         return { parentId: current.id, parentName: current.name, position: 'right' };
       }
-      
+
       if (current.left) queue.push(current.left);
       if (current.right) queue.push(current.right);
     }
-    
+
     return null;
   }
 
   // Find next available position for BRAND OWNER (only under founders and brand owners)
   getNextBrandOwnerParentInfo() {
     const queue = [this.root];
-    
+
     while (queue.length > 0) {
       const current = queue.shift();
-      
+
       // Only place brand owners under founders or other brand owners
       if (current.userType === 'founder' || current.userType === 'brand_owner') {
         if (!current.left) {
-          return { 
-            parentId: current.id, 
-            parentName: current.name, 
+          return {
+            parentId: current.id,
+            parentName: current.name,
             position: 'left',
             replacingCustomer: null
           };
         }
-        
+
         if (current.left && current.left.userType === 'customer') {
           return {
             parentId: current.id,
@@ -150,16 +150,16 @@ class MLMTreeManager {
             replacingCustomer: current.left
           };
         }
-        
+
         if (!current.right) {
-          return { 
-            parentId: current.id, 
-            parentName: current.name, 
+          return {
+            parentId: current.id,
+            parentName: current.name,
             position: 'right',
             replacingCustomer: null
           };
         }
-        
+
         if (current.right && current.right.userType === 'customer') {
           return {
             parentId: current.id,
@@ -169,11 +169,11 @@ class MLMTreeManager {
           };
         }
       }
-      
+
       if (current.left) queue.push(current.left);
       if (current.right) queue.push(current.right);
     }
-    
+
     return null;
   }
 
@@ -181,7 +181,7 @@ class MLMTreeManager {
     let prefix = 'CUST';
     if (userType === 'brand_owner') prefix = 'BRAND';
     if (userType === 'founder') prefix = 'FOUND';
-    
+
     const userIds = Array.from(this.allNodes.keys())
       .filter(id => id.startsWith(prefix))
       .map(id => {
@@ -189,7 +189,7 @@ class MLMTreeManager {
         return parseInt(numPart) || 0;
       })
       .sort((a, b) => b - a);
-    
+
     const nextNumber = userIds.length > 0 ? userIds[0] + 1 : 1;
     return `${prefix}${String(nextNumber).padStart(3, '0')}`;
   }
@@ -198,26 +198,26 @@ class MLMTreeManager {
     let directParent = null;
     let placementParent = null;
     let position = null;
-    
+
     if (manualParentId) {
       directParent = this.allNodes.get(manualParentId);
       if (!directParent) {
         return { success: false, error: "Invalid parent ID" };
       }
-      
+
       // Always use BFS to find next available position in parent's subtree
       const positionInfo = this.findNextPositionInSubtree(directParent);
-      
+
       if (!positionInfo) {
         return { success: false, error: "No available position in parent's subtree" };
       }
-      
+
       placementParent = positionInfo.node;
       position = positionInfo.position;
     } else {
       // Global BFS for customers without referrals
       const parentInfo = this.getNextCustomerParentInfo();
-      
+
       if (!parentInfo) {
         return { success: false, error: "No available position in tree" };
       }
@@ -225,7 +225,7 @@ class MLMTreeManager {
       placementParent = this.allNodes.get(parentInfo.parentId);
       directParent = placementParent;
       position = parentInfo.position;
-      
+
       if (!placementParent) {
         return { success: false, error: "Parent node not found" };
       }
@@ -274,9 +274,9 @@ class MLMTreeManager {
     };
   }
 
-  registerBrandOwner(name, email, password, contact, brandName, businessRegNo, gstNo, businessAddress, gstCertificate, registrationCertificate) {
+  registerBrandOwner(name, email, password, contact, brandName) {
     const parentInfo = this.getNextBrandOwnerParentInfo();
-    
+
     if (!parentInfo) {
       return { success: false, error: "No available position for brand owner" };
     }
@@ -308,19 +308,19 @@ class MLMTreeManager {
       if (index > -1) {
         parent.directReferrals.splice(index, 1);
       }
-      
+
       // Place customer as left child of new brand owner
       newUser.left = replacedCustomer;
       replacedCustomer.parent = newUser;
       replacedCustomer.level = newUser.level + 1;
-      
+
       // Set logical parent to maintain income flow
       replacedCustomer.logicalParentId = parent.id;
-      
+
       // Add customer to brand owner's direct referrals
       newUser.directReferrals.push(replacedCustomer.id);
       replacedCustomer.directParentId = newUser.id;
-      
+
       movedCustomerInfo = {
         customerId: replacedCustomer.id,
         customerName: replacedCustomer.name,
@@ -367,7 +367,7 @@ class MLMTreeManager {
 
     const parentA = nodeA.parent;
     const parentB = nodeB.parent;
-    
+
     const posA = parentA ? (parentA.left === nodeA ? 'left' : 'right') : null;
     const posB = parentB ? (parentB.left === nodeB ? 'left' : 'right') : null;
 
@@ -390,13 +390,13 @@ class MLMTreeManager {
     nodeA.right = (rightB === nodeA) ? nodeB : rightA;
     nodeB.left = (leftA === nodeB) ? nodeA : leftA;
     nodeB.right = (rightA === nodeB) ? nodeA : rightA;
-    
+
     // 4. Update parent pointers of all children
     if (nodeA.left) nodeA.left.parent = nodeA;
     if (nodeA.right) nodeA.right.parent = nodeA;
     if (nodeB.left) nodeB.left.parent = nodeB;
     if (nodeB.right) nodeB.right.parent = nodeB;
-    
+
     // 5. Swap parent pointers
     nodeA.parent = parentB;
     nodeB.parent = parentA;
@@ -465,7 +465,7 @@ class MLMTreeManager {
             parentName: node.parent.name,
             parentIncome: parentTotalIncome
           });
-          
+
           this.swapNodes(node, node.parent);
           swapHappened = true;
           break; // Restart check from bottom
@@ -474,7 +474,7 @@ class MLMTreeManager {
     }
 
     if (iterations >= maxIterations) {
-        console.error("Tree restructuring stopped due to exceeding maximum iterations. A logical error may exist.");
+      console.error("Tree restructuring stopped due to exceeding maximum iterations. A logical error may exist.");
     }
 
     return performedSwaps;
@@ -484,7 +484,7 @@ class MLMTreeManager {
   calculateRewardCredits(turnover) {
     let credits = 0;
     let remainingTurnover = turnover;
-    
+
     // First slab: ₹0 to ₹200,000 = 10 credits
     if (remainingTurnover > 0) {
       const firstSlab = Math.min(remainingTurnover, 200000);
@@ -495,7 +495,7 @@ class MLMTreeManager {
         return 0; // Not enough for first slab
       }
     }
-    
+
     // Second slab: ₹200,001 to ₹700,000 = 15 credits
     if (remainingTurnover > 0) {
       const secondSlab = Math.min(remainingTurnover, 500000);
@@ -506,7 +506,7 @@ class MLMTreeManager {
         return credits; // Return credits earned so far
       }
     }
-    
+
     // Third slab: ₹700,001 to ₹1,700,000 = 20 credits
     if (remainingTurnover > 0) {
       const thirdSlab = Math.min(remainingTurnover, 1000000);
@@ -517,13 +517,13 @@ class MLMTreeManager {
         return credits; // Return credits earned so far
       }
     }
-    
+
     // Fourth slab: Every additional ₹2,000,000 = 25 credits
     if (remainingTurnover > 0) {
       const fourthSlabCredits = Math.floor(remainingTurnover / 2000000) * 25;
       credits += fourthSlabCredits;
     }
-    
+
     return credits;
   }
 
@@ -531,13 +531,13 @@ class MLMTreeManager {
   calculateFranchiseTurnover(userId, franchise) {
     const user = this.allNodes.get(userId);
     if (!user) return 0;
-    
+
     if (franchise === 'A') {
       return user.franchiseATurnover;
     } else if (franchise === 'B') {
       return user.franchiseBTurnover;
     }
-    
+
     return 0;
   }
 
@@ -545,10 +545,10 @@ class MLMTreeManager {
   updateCreditWallet(userId, credits, franchise, turnover) {
     const user = this.allNodes.get(userId);
     if (!user) return { success: false, error: "User not found" };
-    
+
     const previousCredits = user.creditWallet;
     user.creditWallet += credits;
-    
+
     // Add to credit history
     const creditEntry = {
       date: new Date().toLocaleDateString(),
@@ -557,11 +557,11 @@ class MLMTreeManager {
       creditsEarned: credits,
       totalCredits: user.creditWallet
     };
-    
+
     user.creditHistory.push(creditEntry);
-    
-    return { 
-      success: true, 
+
+    return {
+      success: true,
       previousCredits: previousCredits,
       currentCredits: user.creditWallet,
       creditsAdded: credits
@@ -571,7 +571,7 @@ class MLMTreeManager {
   monthlyConsolidation() {
     const allUsers = Array.from(this.allNodes.values());
     const creditAllocations = [];
-    
+
     // Step 1: Calculate all indirect incomes based on balanced volume.
     allUsers.forEach(user => {
       user.leftSubtreeSales = this.calculateSubtreeSales(user.left);
@@ -581,7 +581,7 @@ class MLMTreeManager {
       user.rightSubtreeSales += user.carryForwardRight;
 
       const balancedVolume = Math.min(user.leftSubtreeSales, user.rightSubtreeSales);
-      
+
       // IMPORTANT FIX: Brand owners earn ONLY direct income, not indirect income
       if (balancedVolume > 0 && user.userType !== 'brand_owner') {
         user.indirectIncome += balancedVolume * 0.05;
@@ -609,7 +609,7 @@ class MLMTreeManager {
             });
           }
         }
-        
+
         // Calculate credits for Franchise B (right side)
         const creditsFromB = this.calculateRewardCredits(user.franchiseBTurnover);
         if (creditsFromB > 0) {
@@ -631,8 +631,8 @@ class MLMTreeManager {
     // Step 3: Perform tree restructuring based on new total incomes.
     const performedSwaps = this.restructureTreeBasedOnIncome();
 
-    return { 
-      message: "Monthly consolidation completed", 
+    return {
+      message: "Monthly consolidation completed",
       totalUsers: allUsers.length,
       swapsPerformed: performedSwaps.length,
       swapDetails: performedSwaps,
@@ -642,23 +642,23 @@ class MLMTreeManager {
 
   calculateSubtreeSales(node) {
     if (!node) return 0;
-    return node.totalSales + 
-           this.calculateSubtreeSales(node.left) + 
-           this.calculateSubtreeSales(node.right);
+    return node.totalSales +
+      this.calculateSubtreeSales(node.left) +
+      this.calculateSubtreeSales(node.right);
   }
 
   getTreeVisualization() {
     const result = [];
     const queue = [{ node: this.root, level: 0 }];
-    
+
     while (queue.length > 0) {
       const { node, level } = queue.shift();
-      
+
       if (!result[level]) result[level] = [];
-      
+
       const directParentNode = node.directParentId ? this.allNodes.get(node.directParentId) : null;
       const logicalParentNode = node.logicalParentId ? this.allNodes.get(node.logicalParentId) : null;
-      
+
       result[level].push({
         id: node.id,
         name: node.name,
@@ -685,11 +685,11 @@ class MLMTreeManager {
         eWallet: node.eWallet || 0,
         hasMovedPosition: !!node.logicalParentId
       });
-      
+
       if (node.left) queue.push({ node: node.left, level: level + 1 });
       if (node.right) queue.push({ node: node.right, level: level + 1 });
     }
-    
+
     return result;
   }
 
@@ -701,7 +701,7 @@ class MLMTreeManager {
   updateKYC(userId, kycData) {
     const user = this.allNodes.get(userId);
     if (!user) return { success: false, error: "User not found" };
-    
+
     user.kycData = kycData;
     user.kycVerified = true;
     return { success: true };
@@ -721,20 +721,20 @@ class MLMTreeManager {
       if (!node) return [];
       const grandchildren = [];
       if (node.left) {
-        grandchildren.push({ 
-          id: node.left.id, 
-          name: node.left.name, 
-          joinDate: node.left.joinDate, 
+        grandchildren.push({
+          id: node.left.id,
+          name: node.left.name,
+          joinDate: node.left.joinDate,
           kycVerified: node.left.kycVerified,
           purchaseValue: node.left.totalSales
         });
         grandchildren.push(...getGrandchildren(node.left));
       }
       if (node.right) {
-        grandchildren.push({ 
-          id: node.right.id, 
-          name: node.right.name, 
-          joinDate: node.right.joinDate, 
+        grandchildren.push({
+          id: node.right.id,
+          name: node.right.name,
+          joinDate: node.right.joinDate,
           kycVerified: node.right.kycVerified,
           purchaseValue: node.right.totalSales
         });
@@ -743,10 +743,10 @@ class MLMTreeManager {
       return grandchildren;
     };
     return {
-      direct: user.left ? { 
-        id: user.left.id, 
-        name: user.left.name, 
-        joinDate: user.left.joinDate, 
+      direct: user.left ? {
+        id: user.left.id,
+        name: user.left.name,
+        joinDate: user.left.joinDate,
         kycVerified: user.left.kycVerified,
         purchaseValue: user.left.totalSales
       } : null,
@@ -761,20 +761,20 @@ class MLMTreeManager {
       if (!node) return [];
       const grandchildren = [];
       if (node.left) {
-        grandchildren.push({ 
-          id: node.left.id, 
-          name: node.left.name, 
-          joinDate: node.left.joinDate, 
+        grandchildren.push({
+          id: node.left.id,
+          name: node.left.name,
+          joinDate: node.left.joinDate,
           kycVerified: node.left.kycVerified,
           purchaseValue: node.left.totalSales
         });
         grandchildren.push(...getGrandchildren(node.left));
       }
       if (node.right) {
-        grandchildren.push({ 
-          id: node.right.id, 
-          name: node.right.name, 
-          joinDate: node.right.joinDate, 
+        grandchildren.push({
+          id: node.right.id,
+          name: node.right.name,
+          joinDate: node.right.joinDate,
           kycVerified: node.right.kycVerified,
           purchaseValue: node.right.totalSales
         });
@@ -783,10 +783,10 @@ class MLMTreeManager {
       return grandchildren;
     };
     return {
-      direct: user.right ? { 
-        id: user.right.id, 
-        name: user.right.name, 
-        joinDate: user.right.joinDate, 
+      direct: user.right ? {
+        id: user.right.id,
+        name: user.right.name,
+        joinDate: user.right.joinDate,
         kycVerified: user.right.kycVerified,
         purchaseValue: user.right.totalSales
       } : null,
@@ -840,12 +840,12 @@ class MLMTreeManager {
   updateCreditWalletBalance(userId, newBalance) {
     const user = this.allNodes.get(userId);
     if (!user) return { success: false, error: "User not found" };
-    
+
     const previousBalance = user.creditWallet;
     user.creditWallet = newBalance;
-    
-    return { 
-      success: true, 
+
+    return {
+      success: true,
       previousBalance: previousBalance,
       currentBalance: newBalance
     };
@@ -855,12 +855,12 @@ class MLMTreeManager {
   updateEWalletBalance(userId, newBalance) {
     const user = this.allNodes.get(userId);
     if (!user) return { success: false, error: "User not found" };
-    
+
     const previousBalance = user.eWallet || 0;
     user.eWallet = newBalance;
-    
-    return { 
-      success: true, 
+
+    return {
+      success: true,
       previousBalance: previousBalance,
       currentBalance: newBalance
     };
@@ -870,12 +870,12 @@ class MLMTreeManager {
   updateIncomeWalletBalance(userId, newBalance) {
     const user = this.allNodes.get(userId);
     if (!user) return { success: false, error: "User not found" };
-    
+
     const previousBalance = user.incomeWallet || 0;
     user.incomeWallet = newBalance;
-    
-    return { 
-      success: true, 
+
+    return {
+      success: true,
       previousBalance: previousBalance,
       currentBalance: newBalance
     };
@@ -894,10 +894,10 @@ class MLMTreeManager {
     const user = this.allNodes.get(userId);
     if (!user || user.userType !== 'brand_owner') return { success: false, error: "User not found or not a brand owner" };
     if (!user.products) user.products = [];
-    
+
     const index = user.products.findIndex(p => p.id === product.id);
     if (index === -1) return { success: false, error: "Product not found" };
-    
+
     user.products[index] = product;
     return { success: true };
   }
